@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>인터랙티브 주기율표 — 톱니바꿈</title>
+<meta name="description" content="118개 원소의 상세 정보를 담은 인터랙티브 한국어 주기율표">
+<meta property="og:title" content="인터랙티브 주기율표">
+<meta property="og:description" content="118개 원소 정보 — 클릭하면 상세 정보 표시">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d12;
+    --bg2: #14141c;
+    --bg3: #1c1c28;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.14);
+    --text: #f0f0f4;
+    --text2: #9090a8;
+    --text3: #5a5a72;
+    --accent: #6c63ff;
+    --accent2: #a78bfa;
+    --glow: rgba(108,99,255,0.3);
+
+    --alkali-bg: #3d1a10; --alkali-txt: #f5a482;
+    --alkalineearth-bg: #3d2a08; --alkalineearth-txt: #f5c070;
+    --transition-bg: #0d2240; --transition-txt: #7bb8f5;
+    --posttransition-bg: #0f2810; --posttransition-txt: #88d068;
+    --metalloid-bg: #2d1535; --metalloid-txt: #d088e8;
+    --nonmetal-bg: #0b2e24; --nonmetal-txt: #4dd4a4;
+    --noble-bg: #1c1848; --noble-txt: #a89cf8;
+    --lanthanide-bg: #222220; --lanthanide-txt: #b8b8a8;
+    --actinide-bg: #2e1010; --actinide-txt: #f08080;
+    --unknown-bg: #1e1e1e; --unknown-txt: #909090;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-weight: 400;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grid pattern */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(108,99,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(108,99,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative;
+    z-index: 1;
+    padding: 2rem 2rem 1rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-size: clamp(18px, 3vw, 28px);
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  h1 span {
+    color: var(--accent2);
+    font-weight: 500;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  #search {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    color: var(--text);
+    font-size: 13px;
+    font-family: 'Noto Sans KR', sans-serif;
+    padding: 7px 14px;
+    width: 200px;
+    outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  #search::placeholder { color: var(--text3); }
+  #search:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--glow);
+  }
+
+  #count-badge {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    white-space: nowrap;
+  }
+
+  main {
+    position: relative;
+    z-index: 1;
+    padding: 1.5rem 1rem;
+  }
+
+  /* Category filter */
+  #filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 1.2rem;
+  }
+
+  .fbtn {
+    font-size: 11px;
+    font-family: 'Noto Sans KR', sans-serif;
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border2);
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .fbtn:hover { border-color: var(--accent); color: var(--accent2); }
+  .fbtn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 12px var(--glow);
+  }
+
+  /* Grid */
+  #grid {
+    display: grid;
+    grid-template-columns: repeat(18, 1fr);
+    gap: 2.5px;
+    min-width: 760px;
+    overflow-x: auto;
+  }
+
+  .cell {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2px;
+    border: 1px solid transparent;
+    transition: transform .12s, box-shadow .12s, opacity .15s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cell::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: rgba(255,255,255,0);
+    transition: background .12s;
+  }
+
+  .cell:hover {
+    transform: scale(1.18);
+    z-index: 10;
+    box-shadow: 0 4px 20px rgba(0,0,0,.5);
+  }
+  .cell:hover::after { background: rgba(255,255,255,0.08); }
+  .cell.selected { box-shadow: 0 0 0 2px var(--accent2), 0 0 16px var(--glow); z-index: 5; }
+  .cell.dim { opacity: 0.1; }
+
+  .cell .num  { font-family: 'Space Mono', monospace; font-size: 7px; color: inherit; opacity: .6; line-height: 1; }
+  .cell .sym  { font-family: 'Space Mono', monospace; font-size: 13px; font-weight: 700; line-height: 1.15; color: inherit; }
+  .cell .name { font-size: 5.5px; color: inherit; opacity: .65; line-height: 1; text-align: center; overflow: hidden; white-space: nowrap; max-width: 100%; }
+
+  .spacer { background: transparent; cursor: default; pointer-events: none; }
+
+  /* Separator rows */
+  .sep-row { grid-column: 1/-1; height: 8px; }
+  .series-label {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 4px;
+    font-family: 'Space Mono', monospace;
+    font-size: 8px;
+    color: var(--text3);
+  }
+  .series-pad { background: transparent; cursor: default; pointer-events: none; }
+
+  /* Detail panel */
+  #panel {
+    margin-top: 1.2rem;
+    border-radius: 12px;
+    border: 1px solid var(--border2);
+    background: var(--bg2);
+    padding: 1.25rem 1.5rem;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 20px;
+    align-items: start;
+    min-height: 120px;
+    transition: border-color .2s;
+  }
+
+  #panel.has-element { border-color: var(--accent); box-shadow: 0 0 30px rgba(108,99,255,0.1); }
+
+  #panel-sym-box {
+    font-family: 'Space Mono', monospace;
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 1;
+    width: 80px;
+    height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    border: 1px solid var(--border2);
+    flex-shrink: 0;
+  }
+
+  #panel-right { min-width: 0; }
+
+  #panel-name {
+    font-size: 20px;
+    font-weight: 500;
+    margin-bottom: 3px;
+    color: var(--text);
+  }
+
+  #panel-eng {
+    font-size: 12px;
+    color: var(--text3);
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 12px;
+  }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .stat {
+    background: var(--bg3);
+    border-radius: 8px;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--text3);
+    margin-bottom: 2px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .stat-val {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+  }
+
+  .cat-badge {
+    display: inline-block;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 10px;
+    font-weight: 500;
+  }
+
+  #panel-desc {
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.7;
+  }
+
+  #panel-placeholder {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--text3);
+    font-size: 14px;
+    grid-column: 1/-1;
+    padding: 1rem 0;
+  }
+
+  .ph-icon {
+    font-family: 'Space Mono', monospace;
+    font-size: 32px;
+    opacity: .3;
+  }
+
+  /* Legend */
+  #legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 1rem;
+  }
+
+  .leg {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text2);
+    cursor: pointer;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    transition: all .15s;
+  }
+  .leg:hover { border-color: var(--border2); }
+  .leg-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+
+  /* Footer */
+  footer {
+    position: relative;
+    z-index: 1;
+    text-align: center;
+    padding: 1.5rem;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--text3);
+    font-family: 'Space Mono', monospace;
+  }
+
+  footer a { color: var(--accent2); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  /* Grid scroll wrapper */
+  .grid-scroll { overflow-x: auto; padding-bottom: 4px; }
+
+  @media (max-width: 600px) {
+    header { padding: 1rem; flex-direction: column; align-items: flex-start; }
+    #search { width: 100%; }
+    main { padding: 1rem 0.5rem; }
+    #panel { grid-template-columns: 1fr; }
+    #panel-sym-box { width: 60px; height: 60px; font-size: 36px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="logo">Interactive Periodic Table · 인터랙티브 주기율표</div>
+    <h1>원소 주기율표 <span>118</span></h1>
+  </div>
+  <div class="header-right">
+    <span id="count-badge">118 / 118 원소</span>
+    <input id="search" type="text" placeholder="원소명 · 기호 · 번호 검색..." autocomplete="off" spellcheck="false">
+  </div>
+</header>
+
+<main>
+  <div id="filters">
+    <button class="fbtn active" data-cat="all">전체</button>
+    <button class="fbtn" data-cat="nonmetal">비금속</button>
+    <button class="fbtn" data-cat="noble">비활성 기체</button>
+    <button class="fbtn" data-cat="alkali">알칼리 금속</button>
+    <button class="fbtn" data-cat="alkalineearth">알칼리 토금속</button>
+    <button class="fbtn" data-cat="transition">전이 금속</button>
+    <button class="fbtn" data-cat="metalloid">준금속</button>
+    <button class="fbtn" data-cat="posttransition">전이후 금속</button>
+    <button class="fbtn" data-cat="lanthanide">란타넘족</button>
+    <button class="fbtn" data-cat="actinide">악티늄족</button>
+  </div>
+
+  <div class="grid-scroll">
+    <div id="grid"></div>
+  </div>
+
+  <div id="legend"></div>
+
+  <div id="panel">
+    <div id="panel-placeholder">
+      <span class="ph-icon">⬡</span>
+      <span>원소를 클릭하면 상세 정보가 표시됩니다</span>
+    </div>
+  </div>
+</main>
+
+<footer>
+  인터랙티브 주기율표 &nbsp;·&nbsp; <a href="https://www.youtube.com/@jhpa670211" target="_blank">코드야놀자톱니바꿈</a> &nbsp;·&nbsp; 모든 원소 데이터는 교육 목적으로 제공됩니다
+</footer>
+
+<script>
+const CAT = {
+  alkali:        { bg:'var(--alkali-bg)',        txt:'var(--alkali-txt)',        label:'알칼리 금속' },
+  alkalineearth: { bg:'var(--alkalineearth-bg)', txt:'var(--alkalineearth-txt)', label:'알칼리 토금속' },
+  transition:    { bg:'var(--transition-bg)',    txt:'var(--transition-txt)',    label:'전이 금속' },
+  posttransition:{ bg:'var(--posttransition-bg)',txt:'var(--posttransition-txt)',label:'전이후 금속' },
+  metalloid:     { bg:'var(--metalloid-bg)',     txt:'var(--metalloid-txt)',     label:'준금속' },
+  nonmetal:      { bg:'var(--nonmetal-bg)',      txt:'var(--nonmetal-txt)',      label:'비금속' },
+  noble:         { bg:'var(--noble-bg)',         txt:'var(--noble-txt)',         label:'비활성 기체' },
+  lanthanide:    { bg:'var(--lanthanide-bg)',    txt:'var(--lanthanide-txt)',    label:'란타넘족' },
+  actinide:      { bg:'var(--actinide-bg)',      txt:'var(--actinide-txt)',      label:'악티늄족' },
+  unknown:       { bg:'var(--unknown-bg)',       txt:'var(--unknown-txt)',       label:'미분류' },
+};
+
+const ELEMENTS = [
+  {n:1,  sym:'H',  kor:'수소',     cat:'nonmetal',      period:1, group:1,  mass:1.008,   mp:-259.1, bp:-252.9, disc:1766, eng:'Hydrogen',      desc:'우주에서 가장 풍부한 원소. 별의 주요 연료이며 물의 구성 성분입니다.'},
+  {n:2,  sym:'He', kor:'헬륨',     cat:'noble',         period:1, group:18, mass:4.003,   mp:null,   bp:-268.9, disc:1868, eng:'Helium',         desc:'우주에서 두 번째로 풍부한 원소. 무색·무취이며 불활성 기체입니다.'},
+  {n:3,  sym:'Li', kor:'리튬',     cat:'alkali',        period:2, group:1,  mass:6.941,   mp:180.5,  bp:1342,   disc:1817, eng:'Lithium',        desc:'가장 가벼운 금속 원소. 배터리, 정신과 약물에 사용됩니다.'},
+  {n:4,  sym:'Be', kor:'베릴륨',   cat:'alkalineearth', period:2, group:2,  mass:9.012,   mp:1287,   bp:2469,   disc:1798, eng:'Beryllium',      desc:'매우 가벼운 금속. 항공우주·핵 기술에 활용됩니다.'},
+  {n:5,  sym:'B',  kor:'붕소',     cat:'metalloid',     period:2, group:13, mass:10.81,   mp:2077,   bp:3927,   disc:1808, eng:'Boron',          desc:'단단한 준금속. 유리, 세라믹, 반도체 도핑에 사용됩니다.'},
+  {n:6,  sym:'C',  kor:'탄소',     cat:'nonmetal',      period:2, group:14, mass:12.011,  mp:3642,   bp:4200,   disc:-3750,eng:'Carbon',         desc:'생명의 기반 원소. 다이아몬드, 흑연, 풀러렌 등 동소체가 다양합니다.'},
+  {n:7,  sym:'N',  kor:'질소',     cat:'nonmetal',      period:2, group:15, mass:14.007,  mp:-210,   bp:-195.8, disc:1772, eng:'Nitrogen',       desc:'대기의 78%를 차지. 단백질·DNA 구성에 필수적입니다.'},
+  {n:8,  sym:'O',  kor:'산소',     cat:'nonmetal',      period:2, group:16, mass:15.999,  mp:-218.3, bp:-182.9, disc:1774, eng:'Oxygen',         desc:'호흡과 연소에 필수적인 원소. 지각에서 가장 풍부합니다.'},
+  {n:9,  sym:'F',  kor:'플루오린', cat:'nonmetal',      period:2, group:17, mass:18.998,  mp:-219.6, bp:-188.1, disc:1886, eng:'Fluorine',       desc:'가장 강한 산화력을 가진 원소. 치약·냉매에 활용됩니다.'},
+  {n:10, sym:'Ne', kor:'네온',     cat:'noble',         period:2, group:18, mass:20.18,   mp:-248.6, bp:-246.1, disc:1898, eng:'Neon',           desc:'빨간 형광등으로 유명한 비활성 기체입니다.'},
+  {n:11, sym:'Na', kor:'나트륨',   cat:'alkali',        period:3, group:1,  mass:22.99,   mp:97.8,   bp:883,    disc:1807, eng:'Sodium',         desc:'소금(NaCl)의 구성 원소. 신경 신호 전달에 필수적입니다.'},
+  {n:12, sym:'Mg', kor:'마그네슘', cat:'alkalineearth', period:3, group:2,  mass:24.305,  mp:650,    bp:1091,   disc:1755, eng:'Magnesium',      desc:'엽록소의 핵심 원소. 가볍고 강한 합금에 사용됩니다.'},
+  {n:13, sym:'Al', kor:'알루미늄', cat:'posttransition',period:3, group:13, mass:26.982,  mp:660.3,  bp:2519,   disc:1825, eng:'Aluminium',      desc:'지각에서 가장 풍부한 금속. 가볍고 내식성이 뛰어납니다.'},
+  {n:14, sym:'Si', kor:'실리콘',   cat:'metalloid',     period:3, group:14, mass:28.086,  mp:1414,   bp:2900,   disc:1824, eng:'Silicon',        desc:'반도체 산업의 핵심 원소. 모래의 주성분입니다.'},
+  {n:15, sym:'P',  kor:'인',       cat:'nonmetal',      period:3, group:15, mass:30.974,  mp:44.2,   bp:280.5,  disc:1669, eng:'Phosphorus',     desc:'DNA·ATP·세포막의 구성 원소. 성냥·비료에 사용됩니다.'},
+  {n:16, sym:'S',  kor:'황',       cat:'nonmetal',      period:3, group:16, mass:32.06,   mp:115.2,  bp:444.7,  disc:-500, eng:'Sulfur',         desc:'화약·고무 가황·의약품에 쓰이는 노란색 비금속입니다.'},
+  {n:17, sym:'Cl', kor:'염소',     cat:'nonmetal',      period:3, group:17, mass:35.45,   mp:-101.5, bp:-34.05, disc:1774, eng:'Chlorine',       desc:'소독·살균에 널리 쓰이는 녹황색 기체입니다.'},
+  {n:18, sym:'Ar', kor:'아르곤',   cat:'noble',         period:3, group:18, mass:39.948,  mp:-189.3, bp:-185.8, disc:1894, eng:'Argon',          desc:'대기의 약 1%를 차지하는 비활성 기체. 용접 보호 가스로 사용됩니다.'},
+  {n:19, sym:'K',  kor:'칼륨',     cat:'alkali',        period:4, group:1,  mass:39.098,  mp:63.4,   bp:759,    disc:1807, eng:'Potassium',      desc:'근육·신경 기능에 필수적인 원소. 비료의 주요 성분입니다.'},
+  {n:20, sym:'Ca', kor:'칼슘',     cat:'alkalineearth', period:4, group:2,  mass:40.078,  mp:842,    bp:1484,   disc:1808, eng:'Calcium',        desc:'뼈와 치아의 주성분. 근육 수축·혈액 응고에 관여합니다.'},
+  {n:21, sym:'Sc', kor:'스칸듐',   cat:'transition',    period:4, group:3,  mass:44.956,  mp:1541,   bp:2836,   disc:1879, eng:'Scandium',       desc:'희토류 원소. 항공기 프레임, 스포츠 장비에 활용됩니다.'},
+  {n:22, sym:'Ti', kor:'타이타늄', cat:'transition',    period:4, group:4,  mass:47.867,  mp:1668,   bp:3287,   disc:1791, eng:'Titanium',       desc:'가볍고 강하며 내식성 우수. 항공·의료 임플란트에 사용됩니다.'},
+  {n:23, sym:'V',  kor:'바나듐',   cat:'transition',    period:4, group:5,  mass:50.942,  mp:1910,   bp:3407,   disc:1801, eng:'Vanadium',       desc:'강철 합금 첨가제로 강도를 높입니다. 촉매 역할도 합니다.'},
+  {n:24, sym:'Cr', kor:'크로뮴',   cat:'transition',    period:4, group:6,  mass:51.996,  mp:1907,   bp:2671,   disc:1797, eng:'Chromium',       desc:'스테인리스강의 핵심 성분. 내식성과 광택을 부여합니다.'},
+  {n:25, sym:'Mn', kor:'망가니즈', cat:'transition',    period:4, group:7,  mass:54.938,  mp:1246,   bp:2061,   disc:1774, eng:'Manganese',      desc:'철강 생산에 필수적인 원소. 건전지 양극재에도 사용됩니다.'},
+  {n:26, sym:'Fe', kor:'철',       cat:'transition',    period:4, group:8,  mass:55.845,  mp:1538,   bp:2861,   disc:-5000,eng:'Iron',           desc:'가장 많이 사용되는 금속. 지구 핵의 주성분이기도 합니다.'},
+  {n:27, sym:'Co', kor:'코발트',   cat:'transition',    period:4, group:9,  mass:58.933,  mp:1495,   bp:2900,   disc:1735, eng:'Cobalt',         desc:'파란 안료, 리튬이온 배터리 양극재로 사용됩니다.'},
+  {n:28, sym:'Ni', kor:'니켈',     cat:'transition',    period:4, group:10, mass:58.693,  mp:1455,   bp:2913,   disc:1751, eng:'Nickel',         desc:'동전, 내열 합금, 촉매에 널리 사용됩니다.'},
+  {n:29, sym:'Cu', kor:'구리',     cat:'transition',    period:4, group:11, mass:63.546,  mp:1085,   bp:2562,   disc:-9000,eng:'Copper',         desc:'전기 전도성이 뛰어난 금속. 전선·배관·동전에 사용됩니다.'},
+  {n:30, sym:'Zn', kor:'아연',     cat:'transition',    period:4, group:12, mass:65.38,   mp:419.5,  bp:907,    disc:1746, eng:'Zinc',           desc:'철 도금, 황동 합금, 필수 미네랄로 사용됩니다.'},
+  {n:31, sym:'Ga', kor:'갈륨',     cat:'posttransition',period:4, group:13, mass:69.723,  mp:29.8,   bp:2204,   disc:1875, eng:'Gallium',        desc:'손바닥에서 녹는 금속(녹는점 30℃). LED·반도체에 사용됩니다.'},
+  {n:32, sym:'Ge', kor:'저마늄',   cat:'metalloid',     period:4, group:14, mass:72.63,   mp:938.3,  bp:2820,   disc:1886, eng:'Germanium',      desc:'초기 트랜지스터 재료. 광섬유·야간투시경에 사용됩니다.'},
+  {n:33, sym:'As', kor:'비소',     cat:'metalloid',     period:4, group:15, mass:74.922,  mp:817,    bp:614,    disc:1250, eng:'Arsenic',        desc:'독성이 강한 준금속. 반도체·목재 방부제에 소량 사용됩니다.'},
+  {n:34, sym:'Se', kor:'셀레늄',   cat:'nonmetal',      period:4, group:16, mass:78.971,  mp:221,    bp:685,    disc:1817, eng:'Selenium',       desc:'복사기 드럼, 태양전지, 항산화 영양소로 사용됩니다.'},
+  {n:35, sym:'Br', kor:'브로민',   cat:'nonmetal',      period:4, group:17, mass:79.904,  mp:-7.3,   bp:58.8,   disc:1826, eng:'Bromine',        desc:'상온에서 액체인 비금속. 난연제·의약품에 사용됩니다.'},
+  {n:36, sym:'Kr', kor:'크립톤',   cat:'noble',         period:4, group:18, mass:83.798,  mp:-157.3, bp:-153.4, disc:1898, eng:'Krypton',        desc:'형광등·레이저에 사용되는 비활성 기체입니다.'},
+  {n:37, sym:'Rb', kor:'루비듐',   cat:'alkali',        period:5, group:1,  mass:85.468,  mp:39.3,   bp:688,    disc:1861, eng:'Rubidium',       desc:'반응성이 매우 높은 알칼리 금속. 원자시계에 사용됩니다.'},
+  {n:38, sym:'Sr', kor:'스트론튬', cat:'alkalineearth', period:5, group:2,  mass:87.62,   mp:769,    bp:1382,   disc:1790, eng:'Strontium',      desc:'불꽃반응에서 선명한 빨간색을 냅니다. 뼈와 유사한 특성이 있습니다.'},
+  {n:39, sym:'Y',  kor:'이트륨',   cat:'transition',    period:5, group:3,  mass:88.906,  mp:1526,   bp:3336,   disc:1794, eng:'Yttrium',        desc:'TV 형광체, 레이저, 초전도체에 사용됩니다.'},
+  {n:40, sym:'Zr', kor:'지르코늄', cat:'transition',    period:5, group:4,  mass:91.224,  mp:1855,   bp:4377,   disc:1789, eng:'Zirconium',      desc:'원자로 피복재, 세라믹 칼날, 인조 다이아몬드에 사용됩니다.'},
+  {n:41, sym:'Nb', kor:'나이오븀', cat:'transition',    period:5, group:5,  mass:92.906,  mp:2477,   bp:4744,   disc:1801, eng:'Niobium',        desc:'고강도 강철 합금 첨가제. 초전도 자석에도 사용됩니다.'},
+  {n:42, sym:'Mo', kor:'몰리브데넘',cat:'transition',   period:5, group:6,  mass:95.96,   mp:2623,   bp:4639,   disc:1781, eng:'Molybdenum',     desc:'고온 강도가 우수한 금속. 스테인리스강·촉매에 사용됩니다.'},
+  {n:43, sym:'Tc', kor:'테크네튬', cat:'transition',    period:5, group:7,  mass:97,      mp:2157,   bp:4265,   disc:1937, eng:'Technetium',     desc:'인공적으로 처음 만들어진 원소. 의학 영상 진단에 사용됩니다.'},
+  {n:44, sym:'Ru', kor:'루테늄',   cat:'transition',    period:5, group:8,  mass:101.07,  mp:2334,   bp:4150,   disc:1844, eng:'Ruthenium',      desc:'백금족 원소. 촉매, 전자 부품, 태양전지에 사용됩니다.'},
+  {n:45, sym:'Rh', kor:'로듐',     cat:'transition',    period:5, group:9,  mass:102.906, mp:1964,   bp:3695,   disc:1803, eng:'Rhodium',        desc:'자동차 촉매 변환기의 핵심 금속. 매우 희귀하고 고가입니다.'},
+  {n:46, sym:'Pd', kor:'팔라듐',   cat:'transition',    period:5, group:10, mass:106.42,  mp:1555,   bp:2963,   disc:1803, eng:'Palladium',      desc:'수소를 잘 흡수하는 금속. 촉매·치과재료에 사용됩니다.'},
+  {n:47, sym:'Ag', kor:'은',       cat:'transition',    period:5, group:11, mass:107.868, mp:961.8,  bp:2162,   disc:-5000,eng:'Silver',         desc:'전기 전도성이 가장 높은 금속. 화폐·사진·항균에 사용됩니다.'},
+  {n:48, sym:'Cd', kor:'카드뮴',   cat:'transition',    period:5, group:12, mass:112.411, mp:321.1,  bp:767,    disc:1817, eng:'Cadmium',        desc:'니켈-카드뮴 배터리, 노란색 안료에 사용됩니다. 독성이 있습니다.'},
+  {n:49, sym:'In', kor:'인듐',     cat:'posttransition',period:5, group:13, mass:114.818, mp:156.6,  bp:2072,   disc:1863, eng:'Indium',         desc:'LCD 터치스크린의 투명 전극(ITO) 재료입니다.'},
+  {n:50, sym:'Sn', kor:'주석',     cat:'posttransition',period:5, group:14, mass:118.71,  mp:231.9,  bp:2602,   disc:-3500,eng:'Tin',            desc:'청동 합금, 도금, 납땜에 사용되는 오래된 금속입니다.'},
+  {n:51, sym:'Sb', kor:'안티모니', cat:'metalloid',     period:5, group:15, mass:121.76,  mp:630.6,  bp:1587,   disc:1540, eng:'Antimony',       desc:'납 합금, 난연제, 반도체에 사용됩니다.'},
+  {n:52, sym:'Te', kor:'텔루륨',   cat:'metalloid',     period:5, group:16, mass:127.6,   mp:449.5,  bp:988,    disc:1782, eng:'Tellurium',      desc:'태양전지·CD-RW·열전소자에 사용됩니다.'},
+  {n:53, sym:'I',  kor:'아이오딘', cat:'nonmetal',      period:5, group:17, mass:126.904, mp:113.7,  bp:184.4,  disc:1811, eng:'Iodine',         desc:'갑상선 호르몬의 구성 성분. 소독제로도 널리 사용됩니다.'},
+  {n:54, sym:'Xe', kor:'제논',     cat:'noble',         period:5, group:18, mass:131.293, mp:-111.7, bp:-108.1, disc:1898, eng:'Xenon',          desc:'자동차 헤드라이트, 마취제, 우주선 이온 엔진에 사용됩니다.'},
+  {n:55, sym:'Cs', kor:'세슘',     cat:'alkali',        period:6, group:1,  mass:132.905, mp:28.4,   bp:671,    disc:1860, eng:'Caesium',        desc:'원자시계의 기준 원소. 반응성이 매우 강합니다.'},
+  {n:56, sym:'Ba', kor:'바륨',     cat:'alkalineearth', period:6, group:2,  mass:137.327, mp:729,    bp:1897,   disc:1808, eng:'Barium',         desc:'X선 조영제, 불꽃반응의 녹색 발색에 사용됩니다.'},
+  {n:57, sym:'La', kor:'란타넘',   cat:'lanthanide',    period:6, group:null,mass:138.905,mp:921,    bp:3457,   disc:1839, eng:'Lanthanum',      desc:'카메라 렌즈, 배터리, 촉매에 사용되는 희토류입니다.'},
+  {n:58, sym:'Ce', kor:'세륨',     cat:'lanthanide',    period:6, group:null,mass:140.116,mp:799,    bp:3360,   disc:1803, eng:'Cerium',         desc:'가장 풍부한 희토류. 연마제·촉매 변환기에 사용됩니다.'},
+  {n:59, sym:'Pr', kor:'프라세오디뮴',cat:'lanthanide', period:6, group:null,mass:140.908,mp:931,    bp:3290,   disc:1885, eng:'Praseodymium',   desc:'강력한 영구 자석 합금, 항공기 엔진 재료에 사용됩니다.'},
+  {n:60, sym:'Nd', kor:'네오디뮴', cat:'lanthanide',    period:6, group:null,mass:144.242,mp:1021,   bp:3100,   disc:1885, eng:'Neodymium',      desc:'세계 최강 영구 자석 재료. 전기차·이어폰에 사용됩니다.'},
+  {n:61, sym:'Pm', kor:'프로메튬', cat:'lanthanide',    period:6, group:null,mass:145,    mp:1100,   bp:3000,   disc:1945, eng:'Promethium',     desc:'자연계에 거의 없는 방사성 희토류. 형광 도료에 사용됩니다.'},
+  {n:62, sym:'Sm', kor:'사마륨',   cat:'lanthanide',    period:6, group:null,mass:150.36, mp:1074,   bp:1794,   disc:1879, eng:'Samarium',       desc:'사마륨-코발트 자석은 고온에서 자성을 유지합니다.'},
+  {n:63, sym:'Eu', kor:'유로퓸',   cat:'lanthanide',    period:6, group:null,mass:151.964,mp:826,    bp:1527,   disc:1901, eng:'Europium',       desc:'TV·형광등의 붉은 형광 물질. 지폐 위조 방지에도 사용됩니다.'},
+  {n:64, sym:'Gd', kor:'가돌리늄', cat:'lanthanide',    period:6, group:null,mass:157.25, mp:1313,   bp:3250,   disc:1880, eng:'Gadolinium',     desc:'MRI 조영제, 원자로 제어봉, 중성자 차폐재에 사용됩니다.'},
+  {n:65, sym:'Tb', kor:'터븀',     cat:'lanthanide',    period:6, group:null,mass:158.925,mp:1356,   bp:3230,   disc:1843, eng:'Terbium',        desc:'녹색 형광체, 연료전지 양극 재료로 사용됩니다.'},
+  {n:66, sym:'Dy', kor:'디스프로슘',cat:'lanthanide',   period:6, group:null,mass:162.5,  mp:1411,   bp:2567,   disc:1886, eng:'Dysprosium',     desc:'전기차·풍력발전 자석의 고온 특성을 향상시킵니다.'},
+  {n:67, sym:'Ho', kor:'홀뮴',     cat:'lanthanide',    period:6, group:null,mass:164.93, mp:1474,   bp:2700,   disc:1878, eng:'Holmium',        desc:'강한 자기 특성. 레이저·MRI 자석 집중에 사용됩니다.'},
+  {n:68, sym:'Er', kor:'어븀',     cat:'lanthanide',    period:6, group:null,mass:167.259,mp:1529,   bp:2868,   disc:1843, eng:'Erbium',         desc:'광섬유 증폭기, 레이저, 핑크색 유리 안료에 사용됩니다.'},
+  {n:69, sym:'Tm', kor:'툴륨',     cat:'lanthanide',    period:6, group:null,mass:168.934,mp:1545,   bp:1950,   disc:1879, eng:'Thulium',        desc:'희귀한 희토류. 휴대용 X선 장치에 사용됩니다.'},
+  {n:70, sym:'Yb', kor:'이터븀',   cat:'lanthanide',    period:6, group:null,mass:173.045,mp:824,    bp:1196,   disc:1878, eng:'Ytterbium',      desc:'원자시계, 광섬유 레이저, 메모리 합금에 사용됩니다.'},
+  {n:71, sym:'Lu', kor:'루테튬',   cat:'lanthanide',    period:6, group:null,mass:174.967,mp:1663,   bp:3402,   disc:1907, eng:'Lutetium',       desc:'가장 무거운 란타넘족. PET 스캔 방사선 치료에 사용됩니다.'},
+  {n:72, sym:'Hf', kor:'하프늄',   cat:'transition',    period:6, group:4,  mass:178.49,  mp:2233,   bp:4603,   disc:1923, eng:'Hafnium',        desc:'원자로 제어봉, 반도체 게이트 절연체에 사용됩니다.'},
+  {n:73, sym:'Ta', kor:'탄탈럼',   cat:'transition',    period:6, group:5,  mass:180.948, mp:3017,   bp:5458,   disc:1802, eng:'Tantalum',       desc:'스마트폰 커패시터, 의료 임플란트에 사용되는 희귀 금속입니다.'},
+  {n:74, sym:'W',  kor:'텅스텐',   cat:'transition',    period:6, group:6,  mass:183.84,  mp:3422,   bp:5555,   disc:1783, eng:'Tungsten',       desc:'녹는점이 가장 높은 금속. 전구 필라멘트, 절삭 공구에 사용됩니다.'},
+  {n:75, sym:'Re', kor:'레늄',     cat:'transition',    period:6, group:7,  mass:186.207, mp:3186,   bp:5596,   disc:1925, eng:'Rhenium',        desc:'제트 엔진 터빈 블레이드, 백금-레늄 촉매에 사용됩니다.'},
+  {n:76, sym:'Os', kor:'오스뮴',   cat:'transition',    period:6, group:8,  mass:190.23,  mp:3033,   bp:5012,   disc:1803, eng:'Osmium',         desc:'밀도가 가장 높은 원소. 만년필 촉, 전기 접점에 사용됩니다.'},
+  {n:77, sym:'Ir', kor:'이리듐',   cat:'transition',    period:6, group:9,  mass:192.217, mp:2466,   bp:4428,   disc:1803, eng:'Iridium',        desc:'내식성이 가장 강한 금속. 우주 탐사선, 백금족 촉매에 사용됩니다.'},
+  {n:78, sym:'Pt', kor:'백금',     cat:'transition',    period:6, group:10, mass:195.084, mp:1768,   bp:3825,   disc:1735, eng:'Platinum',       desc:'촉매 변환기, 보석, 연료전지에 사용되는 귀금속입니다.'},
+  {n:79, sym:'Au', kor:'금',       cat:'transition',    period:6, group:11, mass:196.967, mp:1064,   bp:2856,   disc:-6000,eng:'Gold',           desc:'화학적으로 매우 안정적인 귀금속. 화폐·전자 접점·보석에 사용됩니다.'},
+  {n:80, sym:'Hg', kor:'수은',     cat:'transition',    period:6, group:12, mass:200.59,  mp:-38.8,  bp:356.7,  disc:-2000,eng:'Mercury',        desc:'상온에서 액체인 유일한 금속. 체온계·형광등에 사용됩니다.'},
+  {n:81, sym:'Tl', kor:'탈륨',     cat:'posttransition',period:6, group:13, mass:204.383, mp:304,    bp:1473,   disc:1861, eng:'Thallium',       desc:'반도체 센서, 의료 영상에 사용되는 독성 금속입니다.'},
+  {n:82, sym:'Pb', kor:'납',       cat:'posttransition',period:6, group:14, mass:207.2,   mp:327.5,  bp:1749,   disc:-6500,eng:'Lead',           desc:'납축전지, 방사선 차폐재에 사용됩니다. 독성이 있습니다.'},
+  {n:83, sym:'Bi', kor:'비스무트', cat:'posttransition',period:6, group:15, mass:208.98,  mp:271.5,  bp:1564,   disc:1400, eng:'Bismuth',        desc:'위장약, 무연 납땜, 화장품에 사용되는 저독성 금속입니다.'},
+  {n:84, sym:'Po', kor:'폴로늄',   cat:'metalloid',     period:6, group:16, mass:209,     mp:254,    bp:962,    disc:1898, eng:'Polonium',       desc:'퀴리 부인이 발견한 강한 방사성 원소입니다.'},
+  {n:85, sym:'At', kor:'아스타틴', cat:'nonmetal',      period:6, group:17, mass:210,     mp:302,    bp:337,    disc:1940, eng:'Astatine',       desc:'자연에서 가장 희귀한 원소 중 하나. 방사성 할로겐입니다.'},
+  {n:86, sym:'Rn', kor:'라돈',     cat:'noble',         period:6, group:18, mass:222,     mp:-71,    bp:-62,    disc:1900, eng:'Radon',          desc:'방사성 비활성 기체. 토양과 암석에서 자연 발생합니다.'},
+  {n:87, sym:'Fr', kor:'프랑슘',   cat:'alkali',        period:7, group:1,  mass:223,     mp:27,     bp:677,    disc:1939, eng:'Francium',       desc:'가장 무거운 알칼리 금속이자 자연 방사성 원소입니다.'},
+  {n:88, sym:'Ra', kor:'라듐',     cat:'alkalineearth', period:7, group:2,  mass:226,     mp:700,    bp:1413,   disc:1898, eng:'Radium',         desc:'퀴리 부인이 발견한 방사성 원소. 과거 야광 도료에 사용됐습니다.'},
+  {n:89, sym:'Ac', kor:'악티늄',   cat:'actinide',      period:7, group:null,mass:227,    mp:1050,   bp:3200,   disc:1899, eng:'Actinium',       desc:'악티늄족의 첫 번째 원소. 방사성 물질로 암 치료 연구에 쓰입니다.'},
+  {n:90, sym:'Th', kor:'토륨',     cat:'actinide',      period:7, group:null,mass:232.038,mp:1750,   bp:4788,   disc:1829, eng:'Thorium',        desc:'미래 핵연료로 주목받는 방사성 원소입니다.'},
+  {n:91, sym:'Pa', kor:'프로탁티늄',cat:'actinide',     period:7, group:null,mass:231.036,mp:1568,   bp:4000,   disc:1913, eng:'Protactinium',   desc:'희귀하고 독성이 강한 방사성 금속입니다.'},
+  {n:92, sym:'U',  kor:'우라늄',   cat:'actinide',      period:7, group:null,mass:238.029,mp:1132,   bp:3818,   disc:1789, eng:'Uranium',        desc:'핵발전·핵무기의 연료가 되는 방사성 원소입니다.'},
+  {n:93, sym:'Np', kor:'넵투늄',   cat:'actinide',      period:7, group:null,mass:237,    mp:640,    bp:3902,   disc:1940, eng:'Neptunium',      desc:'첫 번째 인공 초우라늄 원소. 중성자 탐지기에 사용됩니다.'},
+  {n:94, sym:'Pu', kor:'플루토늄', cat:'actinide',      period:7, group:null,mass:244,    mp:640,    bp:3228,   disc:1940, eng:'Plutonium',      desc:'핵무기·원자로 연료로 사용되는 방사성 원소입니다.'},
+  {n:95, sym:'Am', kor:'아메리슘', cat:'actinide',      period:7, group:null,mass:243,    mp:1176,   bp:2011,   disc:1944, eng:'Americium',      desc:'연기 감지기에 사용되는 인공 방사성 원소입니다.'},
+  {n:96, sym:'Cm', kor:'퀴륨',     cat:'actinide',      period:7, group:null,mass:247,    mp:1345,   bp:3110,   disc:1944, eng:'Curium',         desc:'마리 퀴리 부부의 이름을 딴 인공 방사성 원소입니다.'},
+  {n:97, sym:'Bk', kor:'버클륨',   cat:'actinide',      period:7, group:null,mass:247,    mp:986,    bp:2627,   disc:1949, eng:'Berkelium',      desc:'버클리 대학에서 합성된 인공 원소입니다.'},
+  {n:98, sym:'Cf', kor:'캘리포늄', cat:'actinide',      period:7, group:null,mass:251,    mp:900,    bp:1472,   disc:1950, eng:'Californium',    desc:'중성자 방출원, 암 치료에 사용되는 인공 원소입니다.'},
+  {n:99, sym:'Es', kor:'아인슈타이늄',cat:'actinide',   period:7, group:null,mass:252,    mp:860,    bp:996,    disc:1952, eng:'Einsteinium',    desc:'아인슈타인의 이름을 딴 인공 방사성 원소입니다.'},
+  {n:100,sym:'Fm', kor:'페르뮴',   cat:'actinide',      period:7, group:null,mass:257,    mp:1527,   bp:null,   disc:1952, eng:'Fermium',        desc:'페르미의 이름을 딴 인공 원소. 핵폭발 잔해에서 발견됐습니다.'},
+  {n:101,sym:'Md', kor:'멘델레븀', cat:'actinide',      period:7, group:null,mass:258,    mp:827,    bp:null,   disc:1955, eng:'Mendelevium',    desc:'주기율표를 만든 멘델레예프의 이름을 딴 인공 원소입니다.'},
+  {n:102,sym:'No', kor:'노벨륨',   cat:'actinide',      period:7, group:null,mass:259,    mp:827,    bp:null,   disc:1958, eng:'Nobelium',       desc:'노벨의 이름을 딴 인공 방사성 원소입니다.'},
+  {n:103,sym:'Lr', kor:'로렌슘',   cat:'actinide',      period:7, group:null,mass:262,    mp:1627,   bp:null,   disc:1961, eng:'Lawrencium',     desc:'입자 가속기를 발명한 로렌스의 이름을 딴 인공 원소입니다.'},
+  {n:104,sym:'Rf', kor:'러더포듐', cat:'transition',    period:7, group:4,  mass:267,     mp:null,   bp:null,   disc:1964, eng:'Rutherfordium',  desc:'원자핵 물리학자 러더퍼드의 이름을 딴 초우라늄 원소입니다.'},
+  {n:105,sym:'Db', kor:'더브늄',   cat:'transition',    period:7, group:5,  mass:270,     mp:null,   bp:null,   disc:1968, eng:'Dubnium',        desc:'러시아 두브나 핵연구소에서 발견된 초액티늄족 원소입니다.'},
+  {n:106,sym:'Sg', kor:'시보귬',   cat:'transition',    period:7, group:6,  mass:271,     mp:null,   bp:null,   disc:1974, eng:'Seaborgium',     desc:'노벨상 수상자 시보그의 이름을 딴 인공 원소입니다.'},
+  {n:107,sym:'Bh', kor:'보륨',     cat:'transition',    period:7, group:7,  mass:270,     mp:null,   bp:null,   disc:1981, eng:'Bohrium',        desc:'닐스 보어의 이름을 딴 인공 원소입니다.'},
+  {n:108,sym:'Hs', kor:'하슘',     cat:'transition',    period:7, group:8,  mass:277,     mp:null,   bp:null,   disc:1984, eng:'Hassium',        desc:'독일 헤센주의 이름을 딴 인공 원소입니다.'},
+  {n:109,sym:'Mt', kor:'마이트너륨',cat:'unknown',      period:7, group:9,  mass:278,     mp:null,   bp:null,   disc:1982, eng:'Meitnerium',     desc:'물리학자 리제 마이트너의 이름을 딴 인공 원소입니다.'},
+  {n:110,sym:'Ds', kor:'다름슈타튬',cat:'unknown',      period:7, group:10, mass:281,     mp:null,   bp:null,   disc:1994, eng:'Darmstadtium',   desc:'독일 다름슈타트에서 합성된 인공 원소입니다.'},
+  {n:111,sym:'Rg', kor:'뢴트게늄', cat:'unknown',       period:7, group:11, mass:282,     mp:null,   bp:null,   disc:1994, eng:'Roentgenium',    desc:'X선을 발견한 뢴트겐의 이름을 딴 인공 원소입니다.'},
+  {n:112,sym:'Cn', kor:'코페르니슘',cat:'transition',   period:7, group:12, mass:285,     mp:null,   bp:null,   disc:1996, eng:'Copernicium',    desc:'코페르니쿠스의 이름을 딴 인공 원소입니다.'},
+  {n:113,sym:'Nh', kor:'니호늄',   cat:'posttransition',period:7, group:13, mass:286,     mp:null,   bp:null,   disc:2004, eng:'Nihonium',       desc:'일본에서 처음 합성된 원소로, 아시아 최초의 발견 원소입니다.'},
+  {n:114,sym:'Fl', kor:'플레로븀', cat:'posttransition',period:7, group:14, mass:289,     mp:null,   bp:null,   disc:1999, eng:'Flerovium',      desc:'플레로프 핵반응 연구소에서 만들어진 인공 원소입니다.'},
+  {n:115,sym:'Mc', kor:'모스코븀', cat:'unknown',       period:7, group:15, mass:290,     mp:null,   bp:null,   disc:2003, eng:'Moscovium',      desc:'러시아 모스크바 지역의 이름을 딴 인공 원소입니다.'},
+  {n:116,sym:'Lv', kor:'리버모륨', cat:'unknown',       period:7, group:16, mass:293,     mp:null,   bp:null,   disc:2000, eng:'Livermorium',    desc:'로렌스 리버모어 연구소의 이름을 딴 인공 원소입니다.'},
+  {n:117,sym:'Ts', kor:'테네신',   cat:'unknown',       period:7, group:17, mass:294,     mp:null,   bp:null,   disc:2010, eng:'Tennessine',     desc:'테네시 주의 이름을 딴 인공 원소입니다.'},
+  {n:118,sym:'Og', kor:'오가네손', cat:'noble',         period:7, group:18, mass:294,     mp:null,   bp:null,   disc:2002, eng:'Oganesson',      desc:'가장 무거운 원소. 물리학자 오가네시안의 이름을 땄습니다.'},
+];
+
+let selectedN = null;
+let activeFilter = 'all';
+
+function buildGrid() {
+  const grid = document.getElementById('grid');
+  const layout = Array.from({length:7}, () => new Array(18).fill(null));
+  ELEMENTS.forEach(e => {
+    if(e.group) layout[e.period-1][e.group-1] = e;
+  });
+
+  grid.innerHTML = '';
+
+  for(let r=0; r<7; r++) {
+    for(let c=0; c<18; c++) {
+      const e = layout[r][c];
+      const div = document.createElement('div');
+      if(!e) {
+        div.className = 'cell spacer';
+        grid.appendChild(div);
+        continue;
+      }
+      const col = CAT[e.cat] || CAT.unknown;
+      div.className = 'cell';
+      div.style.background = col.bg;
+      div.style.color = col.txt;
+      div.innerHTML = `<span class="num">${e.n}</span><span class="sym">${e.sym}</span><span class="name">${e.kor}</span>`;
+      div.dataset.n = e.n;
+      div.addEventListener('click', () => selectElement(e.n));
+      grid.appendChild(div);
+    }
+  }
+
+  // Separator
+  const sep = document.createElement('div');
+  sep.className = 'sep-row';
+  grid.appendChild(sep);
+
+  // Lanthanides row
+  const lanLbl = document.createElement('div');
+  lanLbl.className = 'series-label';
+  lanLbl.textContent = '57–71';
+  grid.appendChild(lanLbl);
+
+  ELEMENTS.filter(e => e.cat === 'lanthanide').forEach(e => {
+    const col = CAT.lanthanide;
+    const div = document.createElement('div');
+    div.className = 'cell';
+    div.style.background = col.bg;
+    div.style.color = col.txt;
+    div.innerHTML = `<span class="num">${e.n}</span><span class="sym">${e.sym}</span><span class="name">${e.kor}</span>`;
+    div.dataset.n = e.n;
+    div.addEventListener('click', () => selectElement(e.n));
+    grid.appendChild(div);
+  });
+
+  const lanPad = document.createElement('div');
+  lanPad.className = 'series-pad';
+  lanPad.style.gridColumn = 'span 3';
+  grid.appendChild(lanPad);
+
+  // Actinides row
+  const actLbl = document.createElement('div');
+  actLbl.className = 'series-label';
+  actLbl.textContent = '89–103';
+  grid.appendChild(actLbl);
+
+  ELEMENTS.filter(e => e.cat === 'actinide').forEach(e => {
+    const col = CAT.actinide;
+    const div = document.createElement('div');
+    div.className = 'cell';
+    div.style.background = col.bg;
+    div.style.color = col.txt;
+    div.innerHTML = `<span class="num">${e.n}</span><span class="sym">${e.sym}</span><span class="name">${e.kor}</span>`;
+    div.dataset.n = e.n;
+    div.addEventListener('click', () => selectElement(e.n));
+    grid.appendChild(div);
+  });
+
+  const actPad = document.createElement('div');
+  actPad.className = 'series-pad';
+  actPad.style.gridColumn = 'span 3';
+  grid.appendChild(actPad);
+}
+
+function selectElement(n) {
+  selectedN = n;
+  document.querySelectorAll('.cell[data-n]').forEach(c => {
+    c.classList.toggle('selected', parseInt(c.dataset.n) === n);
+  });
+  showPanel(n);
+}
+
+function showPanel(n) {
+  const e = ELEMENTS.find(x => x.n === n);
+  if(!e) return;
+  const col = CAT[e.cat] || CAT.unknown;
+  const panel = document.getElementById('panel');
+  panel.classList.add('has-element');
+  const discStr = e.disc < 0 ? `BC ${Math.abs(e.disc)}년경` : `${e.disc}년`;
+  panel.innerHTML = `
+    <div id="panel-sym-box" style="background:${col.bg};color:${col.txt};border-color:${col.txt}33">${e.sym}</div>
+    <div id="panel-right">
+      <div id="panel-name">${e.kor}</div>
+      <div id="panel-eng">${e.eng} · Z = ${e.n}</div>
+      <span class="cat-badge" style="background:${col.bg};color:${col.txt}">${col.label}</span>
+      <div class="stats">
+        <div class="stat"><div class="stat-label">ATOMIC MASS</div><div class="stat-val">${e.mass}</div></div>
+        <div class="stat"><div class="stat-label">PERIOD</div><div class="stat-val">${e.period}주기</div></div>
+        <div class="stat"><div class="stat-label">GROUP</div><div class="stat-val">${e.group ? e.group+'족' : '—'}</div></div>
+        <div class="stat"><div class="stat-label">MELTING PT</div><div class="stat-val">${e.mp != null ? e.mp+'°C' : '—'}</div></div>
+        <div class="stat"><div class="stat-label">BOILING PT</div><div class="stat-val">${e.bp != null ? e.bp+'°C' : '—'}</div></div>
+        <div class="stat"><div class="stat-label">DISCOVERED</div><div class="stat-val">${discStr}</div></div>
+      </div>
+      <div id="panel-desc">${e.desc}</div>
+    </div>
+  `;
+}
+
+function buildLegend() {
+  const leg = document.getElementById('legend');
+  Object.entries(CAT).forEach(([k, v]) => {
+    const d = document.createElement('div');
+    d.className = 'leg';
+    d.innerHTML = `<span class="leg-dot" style="background:${v.bg};border:1px solid ${v.txt}55"></span>${v.label}`;
+    d.addEventListener('click', () => {
+      document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+      const btn = document.querySelector(`.fbtn[data-cat="${k}"]`);
+      if(btn) { btn.classList.add('active'); activeFilter = k; }
+      applyFilter();
+    });
+    leg.appendChild(d);
+  });
+}
+
+function applyFilter(searchQ = '') {
+  const q = searchQ.toLowerCase();
+  let visCount = 0;
+  document.querySelectorAll('.cell[data-n]').forEach(c => {
+    const n = parseInt(c.dataset.n);
+    const e = ELEMENTS.find(x => x.n === n);
+    let show = true;
+    if(activeFilter !== 'all') show = e.cat === activeFilter;
+    if(q) show = show && (e.sym.toLowerCase().includes(q) || e.kor.includes(q) || e.eng.toLowerCase().includes(q) || String(e.n) === q);
+    c.classList.toggle('dim', !show);
+    if(show) visCount++;
+  });
+  document.getElementById('count-badge').textContent = `${visCount} / 118 원소`;
+}
+
+// Filter buttons
+document.querySelectorAll('.fbtn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.fbtn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.cat;
+    applyFilter(document.getElementById('search').value);
+  });
+});
+
+// Search
+document.getElementById('search').addEventListener('input', function() {
+  applyFilter(this.value);
+});
+
+// Keyboard nav
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') {
+    document.getElementById('search').value = '';
+    applyFilter('');
+  }
+});
+
+buildGrid();
+buildLegend();
+</script>
+</body>
+</html>
